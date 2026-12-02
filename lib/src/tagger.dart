@@ -797,6 +797,29 @@ class _FlutterTaggerState extends State<FlutterTagger> {
       _tags.clear();
       _tags.addAll(newTable);
     }
+
+    _removeStaleTags(currentText);
+  }
+
+  /// Drops tags whose text was edited or deleted without going through
+  /// tag selection, e.g. when a range covering a tag is selected and removed.
+  /// Otherwise they're left pointing outside of [currentText].
+  void _removeStaleTags(String currentText) {
+    final stale = _tags.keys
+        .where(
+          (tag) =>
+              tag.startIndex < 0 ||
+              tag.endIndex > currentText.length ||
+              currentText.substring(tag.startIndex, tag.endIndex) != tag.text,
+        )
+        .toList();
+    if (stale.isEmpty) return;
+
+    for (final tag in stale) {
+      _tags.remove(tag);
+    }
+    _tagTrie.clear();
+    _tagTrie.insertAll(_tags.keys);
   }
 
   /// Extracts text appended to the last [_currentTriggerChar] symbol
